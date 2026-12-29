@@ -5,7 +5,8 @@ Usage::
     python scripts/train.py --config configs/episode5.json --seed 0
 
 Writes to runs/<config name>_seed<seed>/: the resolved configuration, per-episode
-training metrics, periodic test evaluations and the actor and critic weights.
+training metrics, periodic evaluations, and the actor and critic weights of the evaluation
+with the largest normalised reward on the train days.
 """
 
 import argparse

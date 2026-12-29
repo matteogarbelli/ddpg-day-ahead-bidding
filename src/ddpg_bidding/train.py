@@ -1,5 +1,6 @@
 """DDPG training loop."""
 
+import copy
 import json
 import random
 from dataclasses import dataclass
@@ -60,7 +61,13 @@ def build(cfg: Config, seed: int, data: PriceData = None) -> Setup:
 
 
 def train(cfg: Config, seed: int, data: PriceData = None, eval_every: int = 50, log=print):
-    """Train one agent. Returns (setup, per-episode metrics, periodic test evaluations)."""
+    """Train one agent. Returns (setup, per-episode metrics, periodic evaluations).
+
+    Every ``eval_every`` episodes the deterministic policy is evaluated on the train and test
+    target days. The returned agent has the weights with the largest normalised reward on the
+    train days, since the policy of the last episode can be a temporarily bad one. The test
+    days are reported and play no part in this choice.
+    """
     setup = build(cfg, seed, data)
     env, agent = setup.env, setup.agent
     m, t = cfg.market, cfg.train
@@ -71,6 +78,7 @@ def train(cfg: Config, seed: int, data: PriceData = None, eval_every: int = 50, 
     noise = OUNoise(2 * m.n_steps, cfg.noise.theta, cfg.noise.mu, cfg.noise.dt, rng)
 
     history, evaluations = [], []
+    best_reward, best_weights = -np.inf, None
     for episode in range(t.n_episodes):
         sigma = linear_sigma(episode, t.n_episodes, cfg.noise.sigma_start, cfg.noise.sigma_end)
         state = setup.encode(env.reset(int(rng.choice(starts))), cfg)
@@ -100,10 +108,17 @@ def train(cfg: Config, seed: int, data: PriceData = None, eval_every: int = 50, 
             "sigma": sigma,
         })
         if (episode + 1) % eval_every == 0 or episode + 1 == t.n_episodes:
-            result = evaluate_policy(setup.greedy_policy(cfg), env, setup.split.test_targets)
-            evaluations.append({"episode": episode, **result})
+            policy = setup.greedy_policy(cfg)
+            train_reward = evaluate_policy(policy, env, setup.split.train_targets)["normalized_reward"]
+            result = evaluate_policy(policy, env, setup.split.test_targets)
+            evaluations.append({"episode": episode, "train_normalized_reward": train_reward, **result})
+            if train_reward > best_reward:
+                best_reward = train_reward
+                best_weights = copy.deepcopy((agent.actor.state_dict(), agent.critic.state_dict()))
             log(f"episode {episode + 1:5d}  train reward {history[-1]['reward']:+.3f}  "
                 f"test reward {result['normalized_reward']:+.3f}")
+    agent.actor.load_state_dict(best_weights[0])
+    agent.critic.load_state_dict(best_weights[1])
     return setup, history, evaluations
 
 
