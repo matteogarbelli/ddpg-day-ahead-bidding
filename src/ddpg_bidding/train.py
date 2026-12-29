@@ -60,7 +60,7 @@ def build(cfg: Config, seed: int, data: PriceData = None) -> Setup:
     return Setup(data, split, env, agent, state_dim)
 
 
-def train(cfg: Config, seed: int, data: PriceData = None, eval_every: int = 50, log=print):
+def train(cfg: Config, seed: int, data: PriceData = None, eval_every: int = 100, log=print):
     """Train one agent. Returns (setup, per-episode metrics, periodic evaluations).
 
     Every ``eval_every`` episodes the deterministic policy is evaluated on the train and test

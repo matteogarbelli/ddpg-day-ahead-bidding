@@ -22,24 +22,25 @@ pytest
 
 Without [uv](https://docs.astral.sh/uv/): `pip install -e .` (Python ≥ 3.10, versions not pinned).
 
-## Reproducing the results
+## Results
 
 ```bash
 bash scripts/run_all.sh
 ```
 
-This command trains every configuration in `configs/` with seeds 0, 1 and 2, running the nine
-runs in parallel. It then prints the normalised reward on the held-out days: the profit divided
-by the largest profit attainable at the realised price (`normalized_reward` in
-`src/ddpg_bidding/market.py`).
+This command trains every configuration in `configs/` with seeds 0 to 4, four runs at a time
+(set `JOBS` to change this), in about half an hour on a laptop. Each run keeps the policy with
+the largest normalised reward on the training days, evaluated every 100 episodes. The command
+then prints the normalised reward on the held-out days: the profit divided by the largest profit
+attainable at the realised price (`normalized_reward` in `src/ddpg_bidding/market.py`).
 
 | Configuration | Episode length (days) | DDPG | Persistence baseline |
 |---|---|---|---|
-| `episode5` | 5 | 0.497 ± 0.008 | 0.303 |
-| `episode7` | 7 | 0.496 ± 0.005 | 0.303 |
-| `episode10` | 10 | 0.435 ± 0.113 | 0.303 |
+| `episode5` | 5 | 0.487 ± 0.019 | 0.303 |
+| `episode7` | 7 | 0.503 ± 0.012 | 0.303 |
+| `episode10` | 10 | 0.482 ± 0.039 | 0.303 |
 
-DDPG: mean ± standard deviation over the three seeds. The persistence baseline offers each
+DDPG: mean ± standard deviation over the five seeds. The persistence baseline offers each
 mode's full capacity at the larger of its cost and the previous day's price.
 
 A single run:
